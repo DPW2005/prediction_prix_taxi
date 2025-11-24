@@ -1,65 +1,52 @@
-# Prédiction de Prix de Transport (Yaoundé & Générique)
+# Prédiction de Prix de Taxi (Solution Finale)
 
-Ce projet implémente un algorithme de **K-Plus Proches Voisins (KNN)** pondéré pour prédire le prix de courses de transport (taxi, VTC) en se basant sur des données historiques de trajets.
+Ce projet implémente un algorithme de **K-Plus Proches Voisins (KNN)** pondéré pour prédire le prix de courses de taxi, basé sur un jeu de données spécifique (`trajets_taxi.csv`).
 
-Il contient des scripts pour la génération de données synthétiques, le calcul de l'importance des fonctionnalités (features) via régression linéaire, et plusieurs versions de l'algorithme de prédiction (Python pur et NumPy).
+## 📂 Fichiers Principaux (Solution Finale)
 
-## Structure du Projet
+Ces fichiers, situés à la racine du projet, constituent la solution déployable et adaptée aux données réelles.
 
-### 1. Génération de Données
-*   **`generate_trajectories.py`** : Génère un fichier `trajets.csv` contenant des données de trajets synthétiques génériques (coordonnées approximatives en France).
-*   **`generate_yaounde_trajectories.py`** : Génère un fichier `trajets_yaounde.csv` avec des données spécifiques à la ville de Yaoundé (Cameroun), incluant des lieux connus (Mvan, Poste Centrale, etc.) et des facteurs contextuels (Météo, Heure de pointe).
+*   **`prediction_taxi.py`** : Script de prédiction principal en **Python pur**. Il est autonome et ne nécessite pas de librairies tierces complexes. Il utilise 15 variables explicatives (distance, durée, congestion, météo, etc.) pour estimer le prix.
+*   **`prediction_taxi_numpy.py`** : Version optimisée de la prédiction utilisant la librairie **NumPy** pour des calculs vectorisés plus rapides. Recommandé pour de gros volumes de données.
+*   **`calculate_weights_taxi.py`** : Script utilitaire qui analyse les données historiques (`trajets_taxi.csv`) via une régression linéaire pour calculer l'importance (poids) de chaque variable. Ces poids sont ensuite utilisés par les scripts de prédiction.
+*   **`trajets_taxi.csv`** : Le jeu de données de référence contenant l'historique des courses.
 
-### 2. Analyse et Poids
-*   **`calculate_weights.py`** : Analyse les données historiques (`trajets_yaounde.csv`) à l'aide d'une régression linéaire pour déterminer l'importance de chaque variable. Il calcule et propose des poids optimisés pour l'algorithme KNN.
+## 🧪 Dossier de Développement (`test/`)
 
-### 3. Prédiction (Algorithmes)
-Le projet propose plusieurs implémentations de la prédiction :
+Le dossier `test/` contient l'historique du développement, les prototypes et les scripts de génération de données qui ont permis d'aboutir à la solution finale. Ces fichiers sont fonctionnels et peuvent être exécutés pour comprendre la genèse du projet.
 
-*   **`prediction.py`** : Implémentation de base de l'algorithme KNN pondéré en **Python pur** (sans NumPy). Contient la logique de standardisation, calcul de distance, et estimation de confiance.
-*   **`prediction_from_csv.py`** : Utilise la logique de `prediction.py` pour prédire des prix à partir des données chargées depuis `trajets.csv`.
-*   **`prediction_numpy.py`** : Version optimisée utilisant **NumPy** pour des calculs vectorisés plus rapides. Utilise les données génériques.
-*   **`prediction_yaounde.py`** : Version **NumPy** adaptée spécifiquement aux données de Yaoundé (incluant météo et heure de pointe). Elle tente d'importer les poids calculés par `calculate_weights.py`.
-*   **`prediction_yaounde_v2.py`** : Version **Python pur** adaptée aux données de Yaoundé.
+Contenu du dossier `test/` :
+*   **Génération de Données** : `generate_trajectories.py`, `generate_yaounde_trajectories.py` (Scripts ayant servi à créer des données synthétiques pour l'entraînement).
+*   **Prototypes de Prédiction** :
+    *   `prediction.py` : Première implémentation générique.
+    *   `prediction_yaounde.py` & `prediction_yaounde_v2.py` : Versions intermédiaires adaptées à Yaoundé.
+    *   `prediction_numpy.py` : Prototype de la version NumPy.
+*   **Analyse** : `calculate_weights.py` (Ancien script de calcul de poids).
+*   **Données** : `trajets.csv`, `trajets_yaounde.csv` (Anciens datasets).
 
-## Fonctionnalités (Features)
+## 🚀 Utilisation (Solution Finale)
 
-L'algorithme prend en compte plusieurs variables pour estimer le prix :
-*   **Coordonnées** : Latitude/Longitude (Départ et Arrivée)
-*   **Trajet** : Distance (km), Durée (min)
-*   **Qualité de la route** : Indice de sinuosité, Nombre de virages, Force des virages
-*   **Contexte** : Congestion (%), Météo (Pluie/Beau temps), Heure de pointe
+### Prérequis
+*   Python 3.x
+*   NumPy (pour la version optimisée) : `pip install numpy`
 
-## Installation
+### Lancer une prédiction
 
-Assurez-vous d'avoir Python installé. Pour les scripts utilisant NumPy, installez la librairie :
-
-```bash
-pip install numpy
-```
-
-## Utilisation
-
-1.  **Générer les données** (Optionnel si les CSV existent déjà) :
+1.  **Version Standard (Python Pur)** :
     ```bash
-    python generate_yaounde_trajectories.py
+    python prediction_taxi.py
     ```
 
-2.  **Calculer les poids optimaux** (Optionnel, les scripts de prédiction le font souvent automatiquement) :
+2.  **Version Optimisée (NumPy)** :
     ```bash
-    python calculate_weights.py
+    python prediction_taxi_numpy.py
     ```
 
-3.  **Lancer une prédiction** :
-    *   Pour Yaoundé (recommandé) :
-        ```bash
-        python prediction_yaounde.py
-        ```
-    *   Pour les données génériques :
-        ```bash
-        python prediction_numpy.py
-        ```
+3.  **Recalculer les Poids** (si le dataset change) :
+    ```bash
+    python calculate_weights_taxi.py
+    ```
 
-## Auteurs
+## 👥 Auteurs
 
 Projet développé pour l'analyse et la prédiction de prix de transport urbain.
