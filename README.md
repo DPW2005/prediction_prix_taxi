@@ -6,9 +6,9 @@ Ce projet implémente un algorithme de **K-Plus Proches Voisins (KNN)** pondér�
 
 Ces fichiers, situés à la racine du projet, constituent la solution déployable et adaptée aux données réelles.
 
-*   **`prediction_taxi.py`** : Script de prédiction principal en **Python pur**. Il est autonome et ne nécessite pas de librairies tierces complexes. Il utilise 15 variables explicatives (distance, durée, congestion, météo, etc.) pour estimer le prix.
+*   **`prediction_taxi.py`** : Script de prédiction principal en **Python pur**. Il est autonome et ne nécessite pas de librairies tierces. Il intègre désormais sa propre logique de régression linéaire pour calculer l'importance des variables avant de faire la prédiction.
 *   **`prediction_taxi_numpy.py`** : Version optimisée de la prédiction utilisant la librairie **NumPy** pour des calculs vectorisés plus rapides. Recommandé pour de gros volumes de données.
-*   **`calculate_weights_taxi.py`** : Script utilitaire qui analyse les données historiques (`trajets_taxi.csv`) via une régression linéaire pour calculer l'importance (poids) de chaque variable. Ces poids sont ensuite utilisés par les scripts de prédiction.
+*   **`calculate_weights_taxi.py`** : Ancien script utilitaire (NumPy) conservé pour référence. Il effectue le même calcul de poids que `prediction_taxi.py` mais de manière externe.
 *   **`trajets_taxi.csv`** : Le jeu de données de référence contenant l'historique des courses.
 
 ## 🧪 Dossier de Développement (`test/`)

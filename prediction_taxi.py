@@ -175,6 +175,156 @@ def charger_donnees_taxi(fichier_csv):
         
     return X_data, Y_data
 
+# --- MATH & ALGEBRE LINEAIRE (Pure Python) ---
+
+def transpose(matrix):
+    """Retourne la transposée d'une matrice."""
+    return list(map(list, zip(*matrix)))
+
+def matmul(A, B):
+    """Multiplication matricielle A * B."""
+    rows_A = len(A)
+    cols_A = len(A[0])
+    rows_B = len(B)
+    cols_B = len(B[0])
+
+    if cols_A != rows_B:
+        raise ValueError("Dimensions incompatibles pour multiplication matricielle")
+
+    C = [[0 for _ in range(cols_B)] for _ in range(rows_A)]
+    for i in range(rows_A):
+        for j in range(cols_B):
+            for k in range(cols_A):
+                C[i][j] += A[i][k] * B[k][j]
+    return C
+
+def identity(n):
+    """Retourne une matrice identité de taille n x n."""
+    return [[1 if i == j else 0 for j in range(n)] for i in range(n)]
+
+def inverse(matrix):
+    """
+    Inverse une matrice carrée avec l'élimination de Gauss-Jordan.
+    Retourne None si la matrice est singulière.
+    """
+    n = len(matrix)
+    # Créer une matrice augmentée [A | I]
+    aug = [row[:] + identity(n)[i] for i, row in enumerate(matrix)]
+
+    # Élimination de Gauss-Jordan
+    for i in range(n):
+        # Recherche du pivot
+        pivot_row = i
+        for k in range(i + 1, n):
+            if abs(aug[k][i]) > abs(aug[pivot_row][i]):
+                pivot_row = k
+        
+        # Échange des lignes
+        aug[i], aug[pivot_row] = aug[pivot_row], aug[i]
+        
+        pivot = aug[i][i]
+        if abs(pivot) < 1e-10:
+            return None # Matrice singulière
+
+        # Normalisation de la ligne du pivot
+        for j in range(i, 2 * n):
+            aug[i][j] /= pivot
+        
+        # Élimination des autres lignes
+        for k in range(n):
+            if k != i:
+                factor = aug[k][i]
+                for j in range(i, 2 * n):
+                    aug[k][j] -= factor * aug[i][j]
+
+    # Extraction de la matrice inverse (partie droite de la matrice augmentée)
+    inv = [row[n:] for row in aug]
+    return inv
+
+def mean_std(data):
+    """Calcul la moyenne et l'écart-type de chaque colonne."""
+    if not data:
+        return [], []
+    
+    rows = len(data)
+    cols = len(data[0])
+    
+    means = [0.0] * cols
+    stds = [0.0] * cols
+    
+    for j in range(cols):
+        col_sum = sum(row[j] for row in data)
+        means[j] = col_sum / rows
+        
+        sq_diff_sum = sum((row[j] - means[j])**2 for row in data)
+        stds[j] = math.sqrt(sq_diff_sum / rows)
+        if stds[j] == 0: stds[j] = 1.0 # Éviter division par zéro
+        
+    return means, stds
+
+def get_optimal_weights(fichier_csv="trajets_taxi.csv"):
+    """
+    Calcule les poids optimaux par régression linéaire (Moindres Carrés)
+    en pur Python, sans NumPy.
+    """
+    X, Y = charger_donnees_taxi(fichier_csv)
+    if not X:
+        return [1.0] * 15
+
+    # 1. Standardisation
+    means, stds = mean_std(X)
+    X_std = []
+    for row in X:
+        norm_row = [(val - m) / s for val, m, s in zip(row, means, stds)]
+        X_std.append(norm_row)
+
+    # 2. Ajout du biais (colonne de 1 au début)
+    X_b = [[1.0] + row for row in X_std]
+    
+    # 3. Équation normale: theta = (X^T * X)^-1 * X^T * Y
+    # Y doit être un vecteur colonne pour la multiplication
+    Y_col = [[y] for y in Y]
+    
+    X_T = transpose(X_b)
+    
+    try:
+        XT_X = matmul(X_T, X_b)
+        
+        # --- Regularisation Ridge (L2) ---
+        # Ajout d'une petite valeur sur la diagonale pour rendre la matrice inversible
+        # (XT * X + lambda * I)
+        lambda_reg = 0.1
+        n_cols = len(XT_X)
+        for i in range(n_cols):
+            XT_X[i][i] += lambda_reg
+            
+        XT_X_inv = inverse(XT_X)
+        
+        if XT_X_inv is None:
+            print("Attention: Matrice singulière malgré la régularisation.")
+            return [1.0] * 15
+            
+        XT_Y = matmul(X_T, Y_col)
+        theta = matmul(XT_X_inv, XT_Y)
+        
+        # Le premier coefficient est le biais, les suivants sont les poids
+        coeffs = [row[0] for row in theta[1:]]
+        
+        # 4. Normalisation des poids pour KNN (somme ~ 10)
+        abs_coeffs = [abs(c) for c in coeffs]
+        total = sum(abs_coeffs)
+        
+        if total == 0:
+            return [1.0] * 15
+            
+        normalized_weights = [(c / total) * 10 for c in abs_coeffs]
+        return [round(w, 2) for w in normalized_weights]
+
+    except Exception as e:
+        print(f"Erreur lors du calcul des poids: {e}")
+        return [1.0] * 15
+
+
 # --- MAIN ---
 
 if __name__ == "__main__":
@@ -189,14 +339,9 @@ if __name__ == "__main__":
         
     print(f"Données chargées: {len(X_train)} trajets")
     
-    # Importation des poids optimaux calculés par régression
-    try:
-        from calculate_weights_taxi import get_optimal_weights
-        print("Calcul des poids optimaux via régression...")
-        W = get_optimal_weights(fichier_csv)
-    except ImportError:
-        print("Module calculate_weights_taxi non trouvé, utilisation des poids par défaut.")
-        W = [1.0] * 15
+    # 2. Calcul des poids optimaux (Pure Python)
+    print("Calcul des poids optimaux via régression (Pure Python)...")
+    W = get_optimal_weights(fichier_csv)
         
     print(f"Poids appliqués: {W}")
     
